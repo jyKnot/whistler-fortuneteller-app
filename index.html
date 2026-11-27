@@ -3007,6 +3007,14 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 <style>
 .oracle-shooting, #ambientComet63 { display:none !important; }
 </style>
+<style>
+/* V72: allow the fortune to breathe before the farewell. */
+@media (prefers-reduced-motion: no-preference) {
+  #result.show > .closing-line { animation: readIn 1.5s 10s both; }
+  #result.show .actions { animation-delay: 12s; }
+  #result.show .event-signature { animation: signatureIvory 1.4s 12s both; }
+}
+</style>
 </head>
   <body>
     <main id="app" class="opening">
@@ -5576,7 +5584,7 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
           requestAnimationFrame(() => result.classList.add("show")),
         );
         readingCount++;
-        await wait(reduced ? 0 : 9300);
+        await wait(reduced ? 0 : 13400);
         $("again").disabled = false;
         busy = false;
       }
