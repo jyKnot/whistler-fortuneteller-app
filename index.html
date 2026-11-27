@@ -3003,6 +3003,10 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
  #introCopy { font-size:clamp(26px,7.5vw,43px); }
 }
 </style>
+
+<style>
+.oracle-shooting, #ambientComet63 { display:none !important; }
+</style>
 </head>
   <body>
     <main id="app" class="opening">
@@ -5715,7 +5719,13 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
           for (let j = 0; j < lines.length; j++) {
             if (introDone) return;
             lines[j].line.classList.add("active");
-            await wait(lines[j].duration + (j < lines.length - 1 ? 650 : 1700));
+            if (i === 2 && j === lines.length - 1) {
+              await wait(lines[j].duration + 350);
+              if (introDone) return;
+              await wait(1350);
+            } else {
+              await wait(lines[j].duration + (j < lines.length - 1 ? 650 : 1700));
+            }
           }
           if (introDone) return;
           copy.classList.remove("visible");
@@ -5751,49 +5761,6 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 
 
       // Ambient comets use only clear sky above the actual content.
-      const ambientComet = document.createElement("span");
-      ambientComet.id = "ambientComet63";
-      ambientComet.setAttribute("aria-hidden", "true");
-      $("app").append(ambientComet);
-      const random63 = (a,b) => a + Math.random()*(b-a);
-      function safeSky63() {
-        const app = $("app"), result = $("result");
-        if (document.hidden || app.classList.contains("reacting") || $("crystalComet").classList.contains("fly")) return 0;
-        // V64: keep the introduction quiet; ambient comets are reserved for the fortune screen.
-        if (app.classList.contains("opening") || !app.classList.contains("revealed")) return 0;
-        const rect = result.getBoundingClientRect();
-        return Math.min(innerHeight*.19, rect.top-22);
-      }
-      function ambientFlight63() {
-        if (reduced) return;
-        const next = () => setTimeout(ambientFlight63, random63(6000,14000));
-        const ceiling = safeSky63(), w = innerWidth;
-        if (ceiling < 45 || w < 180) { next(); return; }
-        const len = Math.min(random63(45,92), w*.20);
-        const direction = Math.random() < .5 ? -1 : 1;
-        const travel = Math.min(random63(w*.18,w*.42),w-2*len-28);
-        const x = direction > 0 ? random63(len+14,w-14-travel) : random63(14+travel,w-len-14);
-        const y = random63(14,Math.max(14,ceiling-24));
-        const dy = random63(-Math.min(12,y-12), Math.min(18,ceiling-y-10));
-        const angle = Math.atan2(dy,direction*travel);
-        const duration = random63(650,1200), start = performance.now();
-        const brightness = random63(.5,.95);
-        ambientComet.style.width = `${len}px`;
-        function frame(now) {
-          const t = Math.min(1,(now-start)/duration);
-          const px = x+direction*travel*t, py = y+dy*t;
-          // Stop immediately if a new line, transition or viewport change enters the path.
-          if (t>=1 || safeSky63() < py+Math.abs(Math.sin(angle))*len+12 || safeSky63()<45 || innerWidth!==w) {
-            ambientComet.style.opacity = "0"; next(); return;
-          }
-          ambientComet.style.transform = `translate(${px-len}px,${py}px) rotate(${angle}rad)`;
-          ambientComet.style.opacity = String(brightness*Math.min(1,t*7,(1-t)*4));
-          requestAnimationFrame(frame);
-        }
-        requestAnimationFrame(frame);
-      }
-      if (!reduced) setTimeout(ambientFlight63, 4000);
-
       opening();
     </script>
   </body>
