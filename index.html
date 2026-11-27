@@ -2906,7 +2906,7 @@ body { background:#000; }
 #introCopy.leaving .oracle-line.active .oracle-letter { animation-play-state:running; }
 #introCopy .oracle-line { display:block; }
 #introCopy .oracle-line + .oracle-line { margin-top:.35em; }
-@keyframes letterArrival55 { from {opacity:0; filter:blur(2px);} to {opacity:1;filter:blur(0);} }
+@keyframes letterArrival55 { from {opacity:0;} to {opacity:1;} }
 @media(prefers-reduced-motion:reduce) { #introCopy .oracle-letter {animation:none!important;opacity:1;} #introCopy.visible,#introCopy.leaving {animation:none!important;transform:none!important;} }
 </style>
 
@@ -2993,6 +2993,16 @@ body { background:#000; }
 @media(prefers-reduced-motion:reduce) { #ambientComet63 { display:none!important; } #app .orb.ready.star-landed:not(.star-consumed) .orb-spark { animation:none!important; opacity:.85; transform:translate(-50%,-50%); } }
 </style>
 
+<style>
+/* V65: consistent mobile text rendering, without per-glyph blur. */
+html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+#introCopy .oracle-letter, #reactionCopy .oracle-letter { filter:none !important; }
+#introCopy { box-sizing:border-box; width:min(86vw,620px); max-width:86vw; }
+#introCopy .oracle-line { white-space:normal; overflow-wrap:break-word; }
+@media (max-width:600px) {
+ #introCopy { font-size:clamp(26px,7.5vw,43px); }
+}
+</style>
 </head>
   <body>
     <main id="app" class="opening">
