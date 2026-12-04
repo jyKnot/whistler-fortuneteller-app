@@ -1,8 +1,10 @@
 # Magic in the Mountains — The Oracle
 
-A browser-based fortune teller for the *Magic in the Mountains* holiday party. Guests scan a QR code, interact with the oracle, and receive a fortune through a magical crystal ball experience.
+A browser-based fortune teller for the *Magic in the Mountains* holiday party. Guests scan a QR code, interact with the oracle, and receive a personalized fortune through a magical crystal ball experience.
 
-**Live:** https://jyknot.github.io/whistler-fortuneteller-app/
+**Production:** https://jyknot.github.io/whistler-fortuneteller-app/
+
+**Testing:** https://whistler-oracle-testing.netlify.app/
 
 **Development branch:** feature/oracle-selfie
 
@@ -10,10 +12,14 @@ A browser-based fortune teller for the *Magic in the Mountains* holiday party. G
 
 1. **Introduction:** The oracle greets guests through animated dialogue, with randomized observations that give the oracle a warm, mysterious and playful personality.
 2. **The reflection:** Guests are invited to take a selfie, choose an existing photo or continue without a photo.
-3. **The crystal ball:** The guest's reflection magically appears inside the crystal ball. A comet lands on the mountain peak, inviting the guest to touch the orb.
+3. **The crystal ball:** If a photo is provided, the guest's reflection magically appears inside the crystal ball. A comet lands on the mountain peak, inviting the guest to touch the orb.
 4. **The reading:** A wand animation appears, followed by a randomized oracle reaction. Celestial particles gather around the signature North Star.
 5. **The fortune:** An engraved gold frame reveals a single fortune, accompanied by celestial detailing.
 6. **The farewell:** "Until our paths cross again…" gently appears, followed by the Magic in the Mountains wordmark and the option to seek another fortune.
+
+The pacing is deliberate, balancing the cinematic experience with the time needed to comfortably read the fortune.
+
+On subsequent readings, the oracle greets guests with different dialogue.
 
 ## Branding and visual identity
 
@@ -29,6 +35,8 @@ The Oracle shares its visual identity with the Magic in the Mountains Sorting Ha
 - Vintage-inspired serif typography.
 
 The Oracle maintains a darker, more intimate atmosphere than the parchment-based Sorting Hat app, while remaining part of the same magical alpine world.
+
+The opening is intentionally unbranded to preserve the immersive storytelling experience.
 
 ## The Oracle's Reflection
 
@@ -93,7 +101,6 @@ The production URL must remain unchanged to maintain compatibility with the prin
 
 - **One file:** Everything is in `index.html`, including HTML, CSS, JavaScript and images embedded as base64. There is no build step and nothing to install.
 - **Mobile-first:** Designed primarily for guests accessing the app on their phones.
-- **Hosting:** GitHub Pages serves the `main` branch. Changes pushed to `main` are deployed automatically.
 - **Fonts:** EB Garamond, Cinzel, Cinzel Decorative and Allura, all from Google Fonts.
 - **Accessibility:** With Reduce Motion turned on, animations are skipped or reduced and the reading wait is removed.
 - **Camera:** Camera access requires guest permission and a compatible browser running in a secure context, such as HTTPS or localhost.
@@ -108,6 +115,8 @@ The production URL must remain unchanged to maintain compatibility with the prin
 - Fortune deck data is stored locally in the guest's browser.
 - Fonts are loaded externally from Google Fonts.
 
+The privacy information will need to be updated if centralized photo storage is introduced.
+
 ## Running it locally
 
 Open `index.html` in a browser, or serve the folder using:
@@ -116,12 +125,42 @@ Open `index.html` in a browser, or serve the folder using:
 
 Camera functionality should be tested using localhost or an HTTPS-enabled environment.
 
-## Development workflow
+For mobile testing, use the Netlify testing URL.
 
-The `main` branch contains the production application.
+## Development and deployment
 
-The `feature/oracle-selfie` branch contains the experimental selfie functionality and is being developed separately from the live application.
+The application has two separate environments.
 
-Changes should be tested before merging into `main`.
+### Production — GitHub Pages
+
+**URL:** https://jyknot.github.io/whistler-fortuneteller-app/
+
+**Branch:** main
+
+This is the live application accessed through the printed event QR codes.
+
+Changes pushed to main are automatically deployed to GitHub Pages.
+
+### Testing — Netlify
+
+**URL:** https://whistler-oracle-testing.netlify.app/
+
+**Branch:** feature/oracle-selfie
+
+This environment is used to develop and test the experimental selfie functionality, including mobile camera access and browser compatibility.
+
+Changes pushed to the feature branch automatically trigger a new deployment to Netlify. Once the deployment is successful, the updated application is available at the testing URL.
+
+The testing environment is configured for public access without requiring a login.
+
+### Development workflow
+
+- Pull the latest changes before starting development.
+- Develop and test new functionality on the feature branch.
+- Commit and push changes to update the testing environment.
+- Test functionality and compatibility on mobile devices.
+- Merge into main once the functionality is ready for production.
+
+Changes to the feature branch do not affect the production application.
 
 The existing production URL and printed QR codes must remain unchanged.
