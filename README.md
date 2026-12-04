@@ -1,20 +1,19 @@
 # Magic in the Mountains — The Oracle
 
-A browser-based fortune teller for the *Magic in the Mountains* holiday party. Guests scan a QR code, the oracle greets them, and a touch of the crystal ball reveals their fortune.
+A browser-based fortune teller for the *Magic in the Mountains* holiday party. Guests scan a QR code, interact with the oracle, and receive a fortune through a magical crystal ball experience.
 
 **Live:** https://jyknot.github.io/whistler-fortuneteller-app/
 
+**Development branch:** feature/oracle-selfie
+
 ## How it plays
 
-1. **Introduction:** The oracle types four short screens ("Ah… I've been expecting you."). Randomized dialogue gives the oracle a warm, mysterious and playful personality. Guests can tap **Skip introduction**.
-2. **The crystal ball:** A comet lands on the mountain peak inside the orb, and a glowing star invites the guest to touch it.
-3. **The reading:** A wand animation appears, followed by a randomized oracle reaction. Celestial particles gather around the signature North Star, accompanied by three celestial rings.
-4. **The fortune:** An engraved gold frame reveals a single fortune. A decorative star flashes approximately 2.8 seconds into the reveal.
-5. **The farewell:** "Until our paths cross again…" gently appears after approximately 8 seconds, followed by the Magic in the Mountains wordmark and **Seek Another Fortune**. The button unlocks after approximately 11.4 seconds.
-
-The pacing is deliberate, balancing the cinematic experience with the time needed to comfortably read the fortune.
-
-On subsequent readings, the oracle greets the guest with different dialogue ("Back so soon? I do admire curiosity.").
+1. **Introduction:** The oracle greets guests through animated dialogue, with randomized observations that give the oracle a warm, mysterious and playful personality.
+2. **The reflection:** Guests are invited to take a selfie, choose an existing photo or continue without a photo.
+3. **The crystal ball:** The guest's reflection magically appears inside the crystal ball. A comet lands on the mountain peak, inviting the guest to touch the orb.
+4. **The reading:** A wand animation appears, followed by a randomized oracle reaction. Celestial particles gather around the signature North Star.
+5. **The fortune:** An engraved gold frame reveals a single fortune, accompanied by celestial detailing.
+6. **The farewell:** "Until our paths cross again…" gently appears, followed by the Magic in the Mountains wordmark and the option to seek another fortune.
 
 ## Branding and visual identity
 
@@ -31,7 +30,29 @@ The Oracle shares its visual identity with the Magic in the Mountains Sorting Ha
 
 The Oracle maintains a darker, more intimate atmosphere than the parchment-based Sorting Hat app, while remaining part of the same magical alpine world.
 
-The opening is intentionally unbranded to preserve the immersive storytelling experience.
+## The Oracle's Reflection
+
+An optional selfie experience that allows guests to see their reflection magically appear inside the crystal ball before receiving their fortune.
+
+### Implemented
+
+- Front-facing camera integration.
+- Option to choose an existing photo.
+- Option to continue without a photo.
+- Photo preview, approval and retake functionality.
+- Portrait-oriented photo preview.
+- Natural image proportions within the crystal ball.
+- Soft image blending and atmospheric lighting.
+- Integrated oracle dialogue and animated transitions.
+- Local-only photo processing.
+
+### To be developed
+
+- A way to securely collect and store guest images for a themed photo album on TWIT following the holiday party.
+- Guest consent for photo collection and inclusion in the internal album.
+- Mobile camera and browser compatibility testing.
+
+The approach to image storage is open for discussion. Currently, images are processed locally in the browser and are not uploaded or permanently stored.
 
 ## Fortunes
 
@@ -52,9 +73,9 @@ The `fortunes` array in the script holds 253 fortunes.
 
 - Each draw has a **2.5% chance** of being a Golden prophecy, which receives its own gold styling and oracle dialogue.
 - Normal and rare fortunes are dealt from separate shuffled decks to prevent repeats until the respective deck is exhausted.
-- The decks are saved in the phone's `localStorage` (`oracle-fortune-decks-v56`) and are never shared between devices.
+- The decks are saved in the phone's localStorage and are never shared between devices.
 - All fortunes are positive, evergreen and appropriate for a workplace holiday celebration.
-- Only the main fortune is displayed. The secondary line of advice remains in the data for backwards compatibility but is no longer shown.
+- Only the main fortune is displayed. The secondary line of advice remains in the data but is no longer shown.
 
 To add or edit a fortune, change the `fortunes` array. Each entry contains a `category`, `text` and `second` field.
 
@@ -66,7 +87,7 @@ All guests access the Oracle using the same QR code and URL:
 
 https://jyknot.github.io/whistler-fortuneteller-app/
 
-**The production URL must remain unchanged to maintain compatibility with the printed event stickers.**
+The production URL must remain unchanged to maintain compatibility with the printed event stickers.
 
 ## Technical notes
 
@@ -75,8 +96,17 @@ https://jyknot.github.io/whistler-fortuneteller-app/
 - **Hosting:** GitHub Pages serves the `main` branch. Changes pushed to `main` are deployed automatically.
 - **Fonts:** EB Garamond, Cinzel, Cinzel Decorative and Allura, all from Google Fonts.
 - **Accessibility:** With Reduce Motion turned on, animations are skipped or reduced and the reading wait is removed.
-- **Privacy:** The app does not collect personal information or use analytics. Fortune deck data is stored locally in the guest's browser. Fonts are loaded externally from Google Fonts.
-- **Camera and photo storage:** Version 75 does not access the camera, collect photos or upload guest content.
+- **Camera:** Camera access requires guest permission and a compatible browser running in a secure context, such as HTTPS or localhost.
+
+## Privacy
+
+- Participation in the selfie experience is entirely optional.
+- Guests can receive a fortune without providing a photo.
+- Images are currently processed locally in the browser.
+- No guest photos are uploaded or permanently stored.
+- The application does not use analytics.
+- Fortune deck data is stored locally in the guest's browser.
+- Fonts are loaded externally from Google Fonts.
 
 ## Running it locally
 
@@ -84,21 +114,14 @@ Open `index.html` in a browser, or serve the folder using:
 
     npx serve .
 
-To test on a phone, use the GitHub Pages URL. Some browser features, such as vibration, may require HTTPS and compatible hardware.
+Camera functionality should be tested using localhost or an HTTPS-enabled environment.
 
 ## Development workflow
 
-The `main` branch contains the production version of the Oracle.
+The `main` branch contains the production application.
 
-Experimental features should be developed on separate feature branches and tested before being merged into `main`.
+The `feature/oracle-selfie` branch contains the experimental selfie functionality and is being developed separately from the live application.
 
-Before making changes, pull the latest production version:
+Changes should be tested before merging into `main`.
 
-    git pull origin main
-
-Test changes locally and on mobile devices before deploying.
-
-The existing production URL must be preserved throughout development.
-
-
-
+The existing production URL and printed QR codes must remain unchanged.
