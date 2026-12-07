@@ -62,6 +62,45 @@ An optional selfie experience that allows guests to see their reflection magical
 
 The approach to image storage is open for discussion. Currently, images are processed locally in the browser and are not uploaded or permanently stored.
 
+## Party gallery
+
+After their reading, guests can tap **Share my reflection** to send their photo to the party gallery, and **See everyone’s reflections** to browse every shared photo. Tourism Whistler hosts the endpoint on whistler.com for the party only; it will be removed afterwards.
+
+**Endpoint:** `https://www.whistler.com/json/xmasparty/` (no login, no code)
+
+### Upload a photo
+
+    POST https://www.whistler.com/json/xmasparty/
+    Content-Type: image/jpeg
+    <body: the JPEG bytes>
+
+- JPEG only (checked from the file itself, not the header), **1 MB maximum**. The app saves photos at 900 × 1200, quality 0.8, which is well under the limit.
+- Success: `200` with `{"url": "https://content.whistler.com/general/xmasparty/<timestamp>-<random>.jpg"}`.
+- Errors: `413` too large · `415` not a JPEG · `429` too many uploads right now (150 per 10 minutes per server) or the gallery is full (600 photos) · `500` storage error.
+
+In the app (`shareReflection` click handler):
+
+    const blob = await (await fetch(photoDataUrl)).blob();
+    await fetch("https://www.whistler.com/json/xmasparty/", {
+      method: "POST", headers: {"Content-Type": "image/jpeg"}, body: blob
+    });
+
+### List the photos
+
+    GET https://www.whistler.com/json/xmasparty/
+
+Returns every photo, newest first:
+
+    {"photos": [{"url": "https://content.whistler.com/general/xmasparty/....jpg", "t": "2026-12-07T23:01:57Z"}]}
+
+The list can be up to about 15 seconds behind. The app (`loadGallery`) refreshes it every 30 seconds while the gallery is open, and only shows URLs under `https://content.whistler.com/general/xmasparty/`.
+
+### Good to know
+
+- **Allowed sites:** the endpoint accepts browser calls only from `https://jyknot.github.io`, `https://whistler-oracle-testing.netlify.app` and `http://localhost:8080`. To test from another address, ask Tourism Whistler IT to add it.
+- **Photos are public** to anyone who has their link. Filenames are random, and the folder can't be browsed.
+- **No moderation or delete button.** To remove a photo, ask Tourism Whistler IT to delete it from storage.
+
 ## Fortunes
 
 The `fortunes` array in the script holds 253 fortunes.
@@ -109,13 +148,14 @@ The production URL must remain unchanged to maintain compatibility with the prin
 
 - Participation in the selfie experience is entirely optional.
 - Guests can receive a fortune without providing a photo.
-- Images are currently processed locally in the browser.
-- No guest photos are uploaded or permanently stored.
+- Photos stay on the phone unless the guest taps **Share my reflection** after their reading.
+- Shared photos are sent to `https://www.whistler.com/json/xmasparty/` and stored at `content.whistler.com/general/xmasparty/`, where anyone with the link can view them.
+- **See everyone’s reflections** shows all shared photos, newest first, refreshing every 30 seconds.
 - The application does not use analytics.
 - Fortune deck data is stored locally in the guest's browser.
 - Fonts are loaded externally from Google Fonts.
 
-The privacy information will need to be updated if centralized photo storage is introduced.
+
 
 ## Running it locally
 

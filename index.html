@@ -3084,6 +3084,23 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 #orb.ready.has-reflection #orbReflection {animation:reflectionArrival76 3.6s 0.5s ease both;}
 @keyframes reflectionArrival76 {from{opacity:0;filter:blur(12px) saturate(.5);}to{opacity:.86;filter:blur(.25px) saturate(.55) sepia(.18) brightness(.9);}}
 @media(prefers-reduced-motion:reduce){#orb.ready.has-reflection #orbReflection{animation:none;opacity:.86;}}
+/* Party gallery: share after the reading, browse everyone's reflections. */
+#result .gallery-links {display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;margin-top:2px;}
+#result .action.gallery-link {font-size:15px;min-height:44px;padding:6px 10px;color:#d1c1a1;text-decoration-color:#9a774988;}
+#result .action.gallery-link:disabled {text-decoration:none;opacity:.85;cursor:default;}
+#galleryDialog {
+  color:#f0dcb3; background:transparent; border:0; padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));
+  width:min(100%,560px); height:100dvh; max-height:100dvh; max-width:100vw; margin:auto; text-align:center;
+  font-family:"EB Garamond",Georgia,serif; overflow:hidden;
+}
+#galleryDialog[open] {display:flex;flex-direction:column;}
+#galleryDialog::backdrop {background:radial-gradient(ellipse at 50% 43%,#14241b 0%,#090e0b 52%,#050806 100%);}
+#galleryDialog h2 {font:italic 400 clamp(26px,6.5vw,34px)/1.25 "EB Garamond",Georgia,serif;margin:8px 0 0;}
+#galleryStatus {font-size:16px;color:#e0cdae;margin:8px 0 0;min-height:1.4em;}
+#galleryDialog .gallery-grid {flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:14px 2px;align-content:start;}
+#galleryDialog .gallery-grid img {width:100%;aspect-ratio:3/4;object-fit:cover;border:1px solid #b7924c55;border-radius:10px;background:#101612;display:block;}
+#galleryDialog button {flex-shrink:0;font:400 19px/1.25 "EB Garamond",Georgia,serif;color:#f3dfb6;background:rgba(35,76,60,.18);border:1px solid #b7924c66;border-radius:999px;padding:11px 28px;margin:6px auto 0;min-height:44px;cursor:pointer;}
+#galleryDialog button:focus-visible {outline:2px solid #e2c47f;outline-offset:4px;}
 </style>
 </head>
   <body>
@@ -3957,7 +3974,13 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   <button id="chooseSelfie" type="button" class="secondary">Choose a photo</button>
   <input id="selfieFile" type="file" accept="image/*" hidden>
   </div><div class="reflection-footer"><button id="skipSelfie" type="button" class="secondary">Continue without a photo</button>
-  <p class="privacy-note">Your photo stays on this page. Nothing is uploaded or saved.</p></div>
+  <p class="privacy-note">Your photo stays on this phone unless you choose to share it after your reading.</p></div>
+</dialog>
+<dialog id="galleryDialog" aria-labelledby="galleryTitle">
+  <h2 id="galleryTitle">Reflections of the evening</h2>
+  <p id="galleryStatus" role="status"></p>
+  <div class="gallery-grid" id="galleryGrid"></div>
+  <button id="closeGallery" type="button">Return to my fortune</button>
 </dialog>
 <div class="scene" id="scene">
         <button
@@ -4050,6 +4073,10 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
           <button class="action" id="again" disabled>
             Seek Another Fortune
           </button>
+          <div class="gallery-links">
+            <button class="action gallery-link" id="shareReflection" type="button" hidden>Share my reflection</button>
+            <button class="action gallery-link" id="openGallery" type="button">See everyone’s reflections</button>
+          </div>
         </div>
         <img
           class="event-signature"
@@ -5667,6 +5694,7 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         app.classList.add("revealed");
         app.classList.remove("reacting");
         orb.classList.remove("busy");
+        showShareOption();
         result.hidden = false;
         sizeFrame45();
         requestAnimationFrame(() =>
@@ -5850,14 +5878,14 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         ctx.imageSmoothingQuality="high";
         if(mirror){ctx.translate(canvas.width,0);ctx.scale(-1,1);}
         ctx.drawImage(source,sx,sy,cw,ch,0,0,canvas.width,canvas.height);
-        reflectionData=canvas.toDataURL("image/jpeg",.9);
+        reflectionData=canvas.toDataURL("image/jpeg",.8);
         stopReflectionCamera(); $("selfieStill").src=reflectionData; reflectionMode("review");
         $("reflectionStatus").textContent="";
       }
       function finishReflection(accept=false) {
         stopReflectionCamera();
         const accepted=Boolean(accept && reflectionData);
-        if(accepted){$("orbReflection").src=reflectionData;$("orbReflection").hidden=false;$("orb").classList.add("has-reflection");}
+        if(accepted){$("orbReflection").src=reflectionData;$("orbReflection").hidden=false;$("orb").classList.add("has-reflection");shareablePhoto=reflectionData;}
         reflectionData=null; $("selfieStill").removeAttribute("src"); $("selfieFile").value="";
         if(reflectionDialog.open) reflectionDialog.close();
         const resolve=reflectionResolve;reflectionResolve=null;resolve?.(accepted);
@@ -5877,6 +5905,63 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         image.src=url;
       };
       window.addEventListener("pagehide",stopReflectionCamera);
+
+      // Party gallery. Photos are sent only when the guest taps "Share my reflection".
+      const GALLERY_API = "https://www.whistler.com/json/xmasparty/";
+      const GALLERY_PHOTOS = "https://content.whistler.com/general/xmasparty/";
+      let shareablePhoto = null, galleryTimer = null, galleryShown = "";
+      const shareButton = $("shareReflection"), galleryDialog = $("galleryDialog");
+      function showShareOption() {
+        shareButton.hidden = !shareablePhoto;
+        shareButton.disabled = false;
+        shareButton.textContent = "Share my reflection";
+      }
+      shareButton.onclick = async () => {
+        if (!shareablePhoto || shareButton.disabled) return;
+        shareButton.disabled = true;
+        shareButton.textContent = "Sending your reflection…";
+        try {
+          const blob = await (await fetch(shareablePhoto)).blob();
+          const response = await fetch(GALLERY_API, {method: "POST", headers: {"Content-Type": "image/jpeg"}, body: blob});
+          if (!response.ok) throw new Error("upload " + response.status);
+          shareablePhoto = null;
+          shareButton.textContent = "Shared with the party ✨";
+        } catch (error) {
+          shareButton.disabled = false;
+          shareButton.textContent = "The crystal faltered. Tap to try again.";
+        }
+      };
+      async function loadGallery() {
+        try {
+          const response = await fetch(GALLERY_API, {cache: "no-store"});
+          if (!response.ok) throw new Error("gallery " + response.status);
+          const photos = ((await response.json()).photos || [])
+            .map(p => p && p.url).filter(url => typeof url === "string" && url.startsWith(GALLERY_PHOTOS));
+          const key = photos.join("|");
+          if (key === galleryShown) return;
+          galleryShown = key;
+          $("galleryStatus").textContent = photos.length ? "" : "No reflections yet. Be the first!";
+          $("galleryGrid").replaceChildren(...photos.map(url => {
+            const img = document.createElement("img");
+            img.src = url; img.alt = "A guest's reflection"; img.loading = "lazy"; img.decoding = "async";
+            return img;
+          }));
+        } catch (error) {
+          if (!galleryShown) $("galleryStatus").textContent = "The gallery is resting. Try again in a moment.";
+        }
+      }
+      $("openGallery").onclick = () => {
+        galleryShown = "";
+        $("galleryStatus").textContent = "Gathering the reflections…";
+        $("galleryGrid").replaceChildren();
+        galleryDialog.showModal();
+        loadGallery();
+        clearInterval(galleryTimer);
+        galleryTimer = setInterval(loadGallery, 30000);
+      };
+      function closeGallery() { clearInterval(galleryTimer); galleryTimer = null; if (galleryDialog.open) galleryDialog.close(); }
+      $("closeGallery").onclick = closeGallery;
+      galleryDialog.addEventListener("close", () => { clearInterval(galleryTimer); galleryTimer = null; });
       let firstImpressionIndex = -1;
       async function opening() {
         if (reduced) { await requestReflection(); finishIntro(); return; }
