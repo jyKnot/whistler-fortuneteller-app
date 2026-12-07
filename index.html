@@ -3084,10 +3084,21 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 #orb.ready.has-reflection #orbReflection {animation:reflectionArrival76 3.6s 0.5s ease both;}
 @keyframes reflectionArrival76 {from{opacity:0;filter:blur(12px) saturate(.5);}to{opacity:.86;filter:blur(.25px) saturate(.55) sepia(.18) brightness(.9);}}
 @media(prefers-reduced-motion:reduce){#orb.ready.has-reflection #orbReflection{animation:none;opacity:.86;}}
-/* Party gallery: share after the reading, browse everyone's reflections. */
-#result .gallery-links {display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;margin-top:2px;}
+/* Party gallery preview: separate consent, no network or persistent storage. */
+#result .gallery-links {display:grid;justify-items:center;gap:2px;margin:2px auto 0;width:100%;}
+#result #sharePanel {width:100%;margin:0 auto 4px;}
+#result .action.share-primary {display:block;width:min(100%,270px);margin:0 auto;min-height:44px;border:1px solid #b7924c88;border-radius:999px;background:#234c3c33;color:#f0dcb3;text-decoration:none;font-size:19px;}
+#result .action.share-primary:focus-visible {outline:2px solid #e2c47f;}
+#result .gallery-note {max-width:310px;margin:8px auto 0;font-size:13px;line-height:1.35;color:#c9b99c;}
+#result #shareStatus {font-size:14px;line-height:1.3;color:#e9cf9f;margin:5px auto 0;}
+#result #shareStatus:empty {display:none;}
+#result #openGallery {font-size:17px;}
+#result #again {margin:0 auto;}
+#galleryDialog .gallery-grid {min-height:0;}
+@media(max-height:700px) {#result .gallery-note {font-size:12px;} #result .gallery-links {gap:0;} #result .action.gallery-link {padding:4px 10px;}}
 #result .action.gallery-link {font-size:15px;min-height:44px;padding:6px 10px;color:#d1c1a1;text-decoration-color:#9a774988;}
 #result .action.gallery-link:disabled {text-decoration:none;opacity:.85;cursor:default;}
+#result .action.gallery-link.share-primary {font-size:19px;color:#f0dcb3;}
 #galleryDialog {
   color:#f0dcb3; background:transparent; border:0; padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));
   width:min(100%,560px); height:100dvh; max-height:100dvh; max-width:100vw; margin:auto; text-align:center;
@@ -3974,11 +3985,11 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   <button id="chooseSelfie" type="button" class="secondary">Choose a photo</button>
   <input id="selfieFile" type="file" accept="image/*" hidden>
   </div><div class="reflection-footer"><button id="skipSelfie" type="button" class="secondary">Continue without a photo</button>
-  <p class="privacy-note">Your photo stays on this phone unless you choose to share it after your reading.</p></div>
+  <p class="privacy-note">Your photo stays in this browser unless you choose to share it after your reading.</p></div>
 </dialog>
 <dialog id="galleryDialog" aria-labelledby="galleryTitle">
   <h2 id="galleryTitle">Reflections of the evening</h2>
-  <p id="galleryStatus" role="status"></p>
+  <p id="galleryStatus" role="status" aria-live="polite"></p>
   <div class="gallery-grid" id="galleryGrid"></div>
   <button id="closeGallery" type="button">Return to my fortune</button>
 </dialog>
@@ -4070,13 +4081,15 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         <p class="closing-line">Until our paths cross again…</p>
         <p class="table" id="table" hidden></p>
         <div class="actions">
-          <button class="action" id="again" disabled>
-            Seek Another Fortune
-          </button>
           <div class="gallery-links">
-            <button class="action gallery-link" id="shareReflection" type="button" hidden>Share my reflection</button>
-            <button class="action gallery-link" id="openGallery" type="button">See everyone’s reflections</button>
+            <div id="sharePanel" hidden>
+              <button class="action gallery-link share-primary" id="shareReflection" type="button" aria-describedby="shareConsent shareStatus">Share My Reflection</button>
+              <p id="shareConsent" class="gallery-note">By sharing, you agree to upload your photo for the holiday party gallery and internal TWIT photo album. Sharing is optional.</p>
+              <p id="shareStatus" role="status" aria-live="polite"></p>
+            </div>
+            <button class="action gallery-link" id="openGallery" type="button">Reflections of the Evening</button>
           </div>
+          <button class="action" id="again" disabled>Seek Another Fortune</button>
         </div>
         <img
           class="event-signature"
@@ -5885,7 +5898,7 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
       function finishReflection(accept=false) {
         stopReflectionCamera();
         const accepted=Boolean(accept && reflectionData);
-        if(accepted){$("orbReflection").src=reflectionData;$("orbReflection").hidden=false;$("orb").classList.add("has-reflection");shareablePhoto=reflectionData;}
+        if(accepted){$("orbReflection").src=reflectionData;$("orbReflection").hidden=false;$("orb").classList.add("has-reflection");shareablePhoto=reflectionData;photoShared=false;}
         reflectionData=null; $("selfieStill").removeAttribute("src"); $("selfieFile").value="";
         if(reflectionDialog.open) reflectionDialog.close();
         const resolve=reflectionResolve;reflectionResolve=null;resolve?.(accepted);
@@ -5906,38 +5919,60 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
       };
       window.addEventListener("pagehide",stopReflectionCamera);
 
-      // Party gallery. Photos are sent only when the guest taps "Share my reflection".
+      // Party gallery: photos are uploaded only when a guest chooses to share.
       const GALLERY_API = "https://www.whistler.com/json/xmasparty/";
       const GALLERY_PHOTOS = "https://content.whistler.com/general/xmasparty/";
-      let shareablePhoto = null, galleryTimer = null, galleryShown = "";
+      let shareablePhoto = null, galleryTimer = null, galleryShown = null;
+      let photoShared = false, uploadPending = false, galleryRequest = null;
       const shareButton = $("shareReflection"), galleryDialog = $("galleryDialog");
+      // Devin's live API contract: raw JPEG POST; GET returns { photos: [{ url }] }.
+      async function uploadLiveReflection(photo) {
+        const blob = await (await fetch(photo)).blob();
+        const response = await fetch(GALLERY_API, {method: "POST", headers: {"Content-Type": "image/jpeg"}, body: blob});
+        if (!response.ok) throw new Error("upload " + response.status);
+      }
+      async function readLiveGallery(signal) {
+        const response = await fetch(GALLERY_API, {cache: "no-store", signal});
+        if (!response.ok) throw new Error("gallery " + response.status);
+        const photos = ((await response.json()).photos || [])
+          .map(p => p && p.url).filter(url => typeof url === "string" && url.startsWith(GALLERY_PHOTOS));
+        return photos;
+      }
+
       function showShareOption() {
-        shareButton.hidden = !shareablePhoto;
-        shareButton.disabled = false;
-        shareButton.textContent = "Share my reflection";
+        $("sharePanel").hidden = !shareablePhoto && !photoShared;
+        shareButton.disabled = uploadPending || photoShared || !shareablePhoto;
+        shareButton.textContent = uploadPending ? "Sending your reflection…" : photoShared ? "Shared with the party ✨" : "Share My Reflection";
+        $("shareConsent").hidden = photoShared;
+        $("shareStatus").textContent = photoShared ? "Your reflection has been added to the holiday party gallery." : "";
       }
       shareButton.onclick = async () => {
-        if (!shareablePhoto || shareButton.disabled) return;
-        shareButton.disabled = true;
-        shareButton.textContent = "Sending your reflection…";
+        if (!shareablePhoto || shareButton.disabled || photoShared || uploadPending) return;
+        uploadPending = true;
+        showShareOption();
         try {
-          const blob = await (await fetch(shareablePhoto)).blob();
-          const response = await fetch(GALLERY_API, {method: "POST", headers: {"Content-Type": "image/jpeg"}, body: blob});
-          if (!response.ok) throw new Error("upload " + response.status);
+          // Sharing is an explicit opt-in.
+          await uploadLiveReflection(shareablePhoto);
+          photoShared = true;
           shareablePhoto = null;
-          shareButton.textContent = "Shared with the party ✨";
+          uploadPending = false;
+          showShareOption();
+          if (galleryDialog.open) loadGallery();
         } catch (error) {
-          shareButton.disabled = false;
-          shareButton.textContent = "The crystal faltered. Tap to try again.";
+          uploadPending = false;
+          showShareOption();
+          $("shareStatus").textContent = "The crystal faltered. Your fortune is still here; you may try sharing again.";
         }
       };
       async function loadGallery() {
+        if (!galleryDialog.open || galleryRequest) return;
+        const request = new AbortController();
+        galleryRequest = request;
         try {
-          const response = await fetch(GALLERY_API, {cache: "no-store"});
-          if (!response.ok) throw new Error("gallery " + response.status);
-          const photos = ((await response.json()).photos || [])
-            .map(p => p && p.url).filter(url => typeof url === "string" && url.startsWith(GALLERY_PHOTOS));
+          const photos = await readLiveGallery(request.signal);
+          if (request.signal.aborted || !galleryDialog.open) return;
           const key = photos.join("|");
+          // null sentinel ensures even an empty gallery is rendered on first open.
           if (key === galleryShown) return;
           galleryShown = key;
           $("galleryStatus").textContent = photos.length ? "" : "No reflections yet. Be the first!";
@@ -5947,11 +5982,15 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             return img;
           }));
         } catch (error) {
-          if (!galleryShown) $("galleryStatus").textContent = "The gallery is resting. Try again in a moment.";
+          if (!request.signal.aborted && galleryDialog.open) $("galleryStatus").textContent = "The gallery is resting. Try again in a moment.";
+          galleryShown = null; // permit recovery on the next refresh
+        } finally {
+          if (galleryRequest === request) galleryRequest = null;
         }
       }
       $("openGallery").onclick = () => {
-        galleryShown = "";
+        if (galleryDialog.open) return;
+        galleryShown = null;
         $("galleryStatus").textContent = "Gathering the reflections…";
         $("galleryGrid").replaceChildren();
         galleryDialog.showModal();
@@ -5959,9 +5998,13 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         clearInterval(galleryTimer);
         galleryTimer = setInterval(loadGallery, 30000);
       };
-      function closeGallery() { clearInterval(galleryTimer); galleryTimer = null; if (galleryDialog.open) galleryDialog.close(); }
+      function stopGalleryRefresh() {
+        clearInterval(galleryTimer); galleryTimer = null;
+        galleryRequest?.abort(); galleryRequest = null;
+      }
+      function closeGallery() { stopGalleryRefresh(); if (galleryDialog.open) galleryDialog.close(); }
       $("closeGallery").onclick = closeGallery;
-      galleryDialog.addEventListener("close", () => { clearInterval(galleryTimer); galleryTimer = null; });
+      galleryDialog.addEventListener("close", stopGalleryRefresh);
       let firstImpressionIndex = -1;
       async function opening() {
         if (reduced) { await requestReflection(); finishIntro(); return; }
