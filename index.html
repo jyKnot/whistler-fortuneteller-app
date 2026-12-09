@@ -3202,6 +3202,35 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 
 </style>
 <style>
+
+/* A continuous, softly lit handoff into the Oracle's farewell. */
+#shareDialog, #galleryDialog {transition:opacity 1.5s ease-in-out;}
+#shareDialog.departing::backdrop, #galleryDialog.departing::backdrop,
+#farewellDialog::backdrop {
+  background:radial-gradient(ellipse at 50% 43%,#14241b 0%,#090e0b 52%,#050806 100%);
+}
+#farewellDialog {
+  isolation:isolate;
+  background:radial-gradient(ellipse at 50% 43%,#14241b 0%,#090e0b 52%,#050806 100%);
+}
+#farewellDialog::before, #farewellDialog::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+}
+#farewellDialog::before {
+  background:radial-gradient(ellipse at 50% 80%,#b7924c24 0%,transparent 62%);
+  opacity:0;transition:opacity 2s ease-in-out;
+}
+#farewellDialog.lit::before {opacity:1;}
+#farewellDialog::after {background:#060a08;opacity:0;transition:opacity 4s ease-in-out;}
+#farewellDialog.closing-glow::after {opacity:.8;}
+#farewellDialog .oracle-sky {inset:0;z-index:1;opacity:0;animation:none;transition:opacity 2.5s ease-in-out;}
+#farewellDialog.lit .oracle-sky {opacity:.65;}
+#farewellDialog.closing-glow .oracle-sky {opacity:.35;}
+#farewellWords,#farewellSignature {position:relative;z-index:2;}
+@media(prefers-reduced-motion:reduce){
+  #shareDialog,#galleryDialog,#farewellDialog::before,#farewellDialog::after,#farewellDialog .oracle-sky {transition:none!important;}
+}
+
 /* Uniform reflection choices, with a subtle primary action. */
 #shareDialog #shareReflection,
 #shareDialog #openGallery,
@@ -3258,6 +3287,8 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   font:italic 400 clamp(30px,7.5vw,43px)/1.24 "EB Garamond",Georgia,serif;
   text-wrap:balance;
 }
+/* This static heading receives programmatic focus for dialog accessibility. */
+#reflectionDialog #reflectionTitle:focus {outline:none;}
 #reflectionTitle .oracle-line {display:block;}
 #reflectionTitle .oracle-line + .oracle-line {margin-top:.4em;}
 #reflectionTitle .oracle-word {display:inline-block;white-space:nowrap;}
@@ -6383,7 +6414,7 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         stopGalleryRefresh();
         const departingDialog = galleryDialog.open ? galleryDialog : shareDialog;
         departingDialog.classList.add("departing");
-        await wait(reduced ? 0 : 850);
+        await wait(reduced ? 0 : 1500);
         const words = $("farewellWords"), signature = $("farewellSignature");
         $("farewellLogo").src = galleryDialog.querySelector(".gallery-signature").src;
         $("farewellStar").src = $("fortuneGlimmer").querySelector("img").src;
@@ -6396,9 +6427,13 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         $("sharePortrait").removeAttribute("src");
         const lines = [makeOracleLine("The magic is yours to keep.", 65), makeOracleLine("Enjoy the rest of your evening…", 48)];
         $("farewellCopy").replaceChildren(...lines.map(x => x.line));
+        const farewellSky = document.querySelector("#app > .oracle-sky").cloneNode(true);
+        farewellSky.querySelector(".oracle-shooting")?.remove();
+        farewellDialog.prepend(farewellSky);
         farewellDialog.showModal();
         words.focus({preventScroll:true});
         void words.offsetWidth;
+        farewellDialog.classList.add("lit");
         words.classList.add("visible");
         for (let i=0; i<lines.length; i++) {
           lines[i].line.classList.add("active");
@@ -6408,6 +6443,7 @@ html, body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         await wait(reduced ? 0 : 1200);
         // Retain the farewell text for assistive technology while leaving only the logo visible.
         signature.hidden = false;
+        farewellDialog.classList.add("closing-glow");
         void signature.offsetWidth;
         signature.classList.add("visible");
       }
